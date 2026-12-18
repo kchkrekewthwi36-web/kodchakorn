@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คลังสินค้า</title><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet"></head><body>
+<main><h2>คลังสินค้า</h2><div id="t" style="overflow-x:auto"></div>
+<div class="card sec"><h3>เพิ่มสินค้าใหม่</h3><form id="f"><input name="name" placeholder="ชื่อสินค้า" required><input name="cat" placeholder="หมวดหมู่" required><input name="price" type="number" min="0" placeholder="ราคา (บาท)" required><input name="qty" type="number" min="0" placeholder="จำนวนในสต็อก" required><input name="min" type="number" min="0" placeholder="จุดสั่งซื้อเพิ่ม (ขั้นต่ำ)" required><button class="btn">เพิ่มสินค้า</button></form></div></main>
+<script src="db.js"></script><script>
+header('inventory.html');
+if(needManager()){mgrBar();
+function draw(){const s=DB.get('stock',[]);
+ $('#t').innerHTML=`<table><tr><th>สินค้า</th><th>หมวดหมู่</th><th>ราคา</th><th>คงเหลือ</th><th>ขั้นต่ำ</th><th>สถานะ</th><th>จัดการ</th></tr>${s.map((x,i)=>`<tr><td>${x.e||'📦'} ${x.name}</td><td>${x.cat}</td><td>${fmt(x.price)}฿</td><td>${x.qty} ${x.unit}</td><td>${x.min}</td><td class="${x.qty<=x.min?'low':'ok'}">${x.qty<=0?'หมด':x.qty<=x.min?'ใกล้หมด':'ปกติ'}</td><td><button class="btn sm" onclick="add(${i})">รับเข้า</button> <button class="btn sm gray" onclick="price(${i})">แก้ราคา</button> <button class="btn sm gray" onclick="del(${i})">ลบ</button></td></tr>`).join('')}</table>`}
+function add(i){const n=parseInt(prompt('จำนวนที่รับเข้า'));if(!(n>0))return;const s=DB.get('stock',[]);s[i].qty+=n;DB.set('stock',s);draw()}
+function price(i){const n=parseFloat(prompt('ราคาใหม่ (บาท)'));if(!(n>=0))return;const s=DB.get('stock',[]);s[i].price=n;DB.set('stock',s);draw()}
+function del(i){if(!confirm('ลบสินค้านี้?'))return;const s=DB.get('stock',[]);s.splice(i,1);DB.set('stock',s);draw()}
+$('#f').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target)),s=DB.get('stock',[]);
+ s.push({id:'x'+Date.now(),e:'🎀',name:f.name,cat:f.cat,price:+f.price,qty:+f.qty,min:+f.min,unit:'ชิ้น'});DB.set('stock',s);e.target.reset();draw()};
+draw();}
+</script></body></html>

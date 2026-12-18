@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานผู้จัดการร้าน</title><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet"></head><body>
+<main><h2>รายงานผู้จัดการร้าน</h2><button class="btn noprint" onclick="print()">พิมพ์รายงาน</button><div id="r"></div></main>
+<script src="db.js"></script><script>
+header('report.html');
+if(needManager()){mgrBar();
+const os=DB.get('orders',[]),ms=DB.get('members',[]),st=DB.get('stock',[]);
+const rev=os.reduce((a,o)=>a+o.total,0),pend=os.filter(o=>o.status!='รับแล้ว').length;
+const sold={};os.forEach(o=>o.items.forEach(i=>sold[i.name]=(sold[i.name]||0)+i.qty));
+const top=Object.entries(sold).sort((a,b)=>b[1]-a[1]),mx=top.length?top[0][1]:1;
+const days={};os.forEach(o=>{const d=new Date(o.time).toLocaleDateString('th-TH');days[d]=(days[d]||0)+o.total});
+const low=st.filter(x=>x.qty<=x.min);
+$('#r').innerHTML=`<div class="grid">
+<div class="card stat"><b>${fmt(rev)}฿</b>ยอดขายรวม</div><div class="card stat"><b>${os.length}</b>จำนวนออเดอร์</div>
+<div class="card stat"><b>${os.length?fmt(Math.round(rev/os.length)):0}฿</b>เฉลี่ยต่อออเดอร์</div><div class="card stat"><b>${pend}</b>รอรับของ</div>
+<div class="card stat"><b>${ms.length}</b>สมาชิกทั้งหมด</div><div class="card stat"><b class="${low.length?'low':''}">${low.length}</b>สินค้าใกล้หมด</div></div>
+<div class="card sec"><h3>สินค้าขายดี</h3>${top.length?top.map(([n,q])=>`<div class="bar"><span style="width:200px">${n}</span><i style="width:${q/mx*60}%"></i> ${q}</div>`).join(''):'ยังไม่มีข้อมูลการขาย'}</div>
+<div class="card sec"><h3>ยอดขายรายวัน</h3>${Object.keys(days).length?`<table>${Object.entries(days).map(([d,v])=>`<tr><td>${d}</td><td>${fmt(v)} บาท</td></tr>`).join('')}</table>`:'ยังไม่มีข้อมูล'}</div>
+<div class="card sec"><h3>ต้องสั่งสินค้าเพิ่ม</h3>${low.length?low.map(x=>`<div class="low">${x.name}: เหลือ ${x.qty} ${x.unit}</div>`).join(''):'<span class="ok">สต็อกปกติทุกรายการ</span>'}</div>`;}
+</script></body></html>

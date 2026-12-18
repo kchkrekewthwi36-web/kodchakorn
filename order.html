@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>สั่งซื้อ / รับของ</title><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet"></head><body>
+<main><h2>สั่งซื้อ</h2><div id="msg"></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+<div class="card" id="items"></div>
+<div class="card"><h3>ตะกร้า</h3><div id="cart"></div><p>รวม: <span class="price" id="total">0</span> บาท</p>
+<select id="type"><option>รับที่ร้าน</option><option>จัดส่ง</option></select><br><button class="btn red" style="color:#fff" onclick="place()">ยืนยันการสั่งซื้อ</button><p id="who"></p></div></div>
+<section class="sec"><h2>รายการสั่งซื้อ (รับของ)</h2><div id="orders"></div></section></main>
+<script src="db.js"></script><script>
+header('order.html');
+let cart={};const u=session();
+$('#who').textContent=u?`สั่งในนาม ${u.name} (สะสมแต้มได้)`:'สั่งแบบไม่เป็นสมาชิก (สมัครเพื่อสะสมแต้ม)';
+function draw(){
+ const st=DB.get('stock',[]);
+ $('#items').innerHTML=st.map(p=>`<div class="row"><span>${p.e||'📦'} ${p.name} <b class="price">${fmt(p.price)}฿</b><br><small class="${p.qty<=p.min?'low':''}">เหลือ ${p.qty} ${p.unit}</small></span><span class="qty"><button class="btn sm gray" onclick="chg('${p.id}',-1)">−</button>${cart[p.id]||0}<button class="btn sm" onclick="chg('${p.id}',1)">+</button></span></div>`).join('');
+ const ids=Object.keys(cart).filter(k=>cart[k]>0);let t=0;
+ $('#cart').innerHTML=ids.length?ids.map(k=>{const p=st.find(x=>x.id==k);t+=p.price*cart[k];return`<div class="row"><span>${p.name} × ${cart[k]}</span><span>${fmt(p.price*cart[k])}฿</span></div>`}).join(''):'ยังไม่มีสินค้า';
+ $('#total').textContent=fmt(t);
+ const os=DB.get('orders',[]).slice().reverse();
+ $('#orders').innerHTML=os.length?`<table><tr><th>เลขที่</th><th>รายการ</th><th>ยอด</th><th>ประเภท</th><th>สถานะ</th></tr>${os.map(o=>`<tr><td>#${o.no}</td><td>${o.items.map(i=>i.name+'×'+i.qty).join(', ')}</td><td>${fmt(o.total)}฿</td><td>${o.type}</td><td>${o.status=='รับแล้ว'?'<span class="ok">รับแล้ว</span>':`<button class="btn sm" onclick="pick(${o.id})">รับของแล้ว</button>`}</td></tr>`).join('')}</table>`:'ยังไม่มีรายการ';
+}
+function chg(id,d){const p=DB.get('stock',[]).find(x=>x.id==id),n=(cart[id]||0)+d;
+ if(n>p.qty)return say(`${p.name} เหลือ ${p.qty} ${p.unit}`,1);cart[id]=Math.max(0,n);say('');draw()}
+function place(){
+ const st=DB.get('stock',[]),ids=Object.keys(cart).filter(k=>cart[k]>0);if(!ids.length)return say('กรุณาเลือกสินค้าก่อน',1);
+ for(const k of ids){const p=st.find(x=>x.id==k);if(!p||p.qty<cart[k])return say(`สินค้าไม่พอ: ${p?p.name:k}`,1)}
+ const items=ids.map(k=>{const p=st.find(x=>x.id==k);p.qty-=cart[k];return{id:k,name:p.name,qty:cart[k],price:p.price}});DB.set('stock',st);
+ const total=items.reduce((a,i)=>a+i.price*i.qty,0),os=DB.get('orders',[]),no=os.length+1;
+ os.push({id:Date.now(),no,items,total,type:$('#type').value,member:u?u.phone:null,time:new Date().toISOString(),status:'รอรับ'});DB.set('orders',os);
+ if(u){const ms=DB.get('members',[]),m=ms.find(x=>x.phone==u.phone);if(m){m.points=(m.points||0)+Math.floor(total/50);DB.set('members',ms)}}
+ cart={};say(`สั่งซื้อสำเร็จ เลขที่ #${no} ยอด ${fmt(total)} บาท`);draw();
+}
+function pick(id){const os=DB.get('orders',[]);os.find(o=>o.id==id).status='รับแล้ว';DB.set('orders',os);draw()}
+function say(t,e){$('#msg').innerHTML=t?`<div class="msg ${e?'err':''}">${t}</div>`:''}
+draw();
+</script></body></html>

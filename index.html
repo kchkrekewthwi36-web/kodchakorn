@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>บลูม บิวตี้</title><link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet"></head><body>
+<main>
+<section class="hero"><div class="big">💄</div><div><h1>บลูม บิวตี้</h1><p>เครื่องสำอางและสกินแคร์คัดคุณภาพ ของแท้ทุกชิ้น สั่งออนไลน์แล้วมารับที่ร้านได้เลย</p><a class="btn" href="order.html">สั่งซื้อสินค้า</a> <a class="btn red" href="member.html" style="color:#fff">สมัครสมาชิก</a></div></section>
+<section class="sec"><h2>สินค้าแนะนำ</h2><div class="grid" id="menu"></div></section>
+<section class="sec"><h2>บริการของร้าน</h2><div class="grid">
+<a class="card feat" href="order.html"><div class="e">🛍️</div><h3>สั่งซื้อ / รับของ</h3>เลือกสินค้า สั่งแล้วมารับที่ร้าน</a>
+<a class="card feat" href="member.html"><div class="e">🪪</div><h3>สมาชิก</h3>สมัครฟรี สะสมแต้มทุก 50 บาท</a>
+<a class="card feat" href="inventory.html"><div class="e">📦</div><h3>คลังสินค้า</h3>จัดการสต็อกสินค้า (ผู้จัดการ)</a>
+<a class="card feat" href="report.html"><div class="e">📊</div><h3>รายงานผู้จัดการ</h3>สรุปยอดขายและสต็อก</a></div></section>
+</main>
+<script src="db.js"></script><script>
+header('index.html');
+$('#menu').innerHTML=DB.get('stock',[]).map(p=>`<div class="card"><div class="e">${p.e||'📦'}</div><h3>${p.name}</h3><p>${p.cat}</p><span class="price">${fmt(p.price)} บาท</span><br><small class="${p.qty<=0?'low':p.qty<=p.min?'low':'ok'}">${p.qty<=0?'สินค้าหมด':'เหลือ '+p.qty+' '+p.unit}</small></div>`).join('');
+</script></body></html>
